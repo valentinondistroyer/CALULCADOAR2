@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#2e6da4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="NotaFinal USIL">
+  <meta name="description" content="NotaFinal USIL — Calcula tu promedio ponderado de notas universitarias de forma rápida y precisa. Pega tu tabla de notas y obtén tu resultado al instante.">
+  <meta name="keywords" content="NotaFinal USIL, calculadora de promedio USIL, notas universitarias, promedio ponderado, USIL notas">
+  <meta property="og:title" content="NotaFinal USIL">
+  <meta property="og:description" content="Calcula tu promedio ponderado de notas universitarias de forma rápida y precisa.">
+  <title>NotaFinal USIL — Calculadora de Promedio</title>
+  <script>
+    (function() {
+      if (localStorage.getItem('theme') === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary:      #2e6da4;
+      --primary-dark: #1e4f7a;
+      --bg:           #f0f4f8;
+      --card:         #ffffff;
+      --text:         #1e293b;
+      --muted:        #64748b;
+      --border:       #e2e8f0;
+      --accent:       #dbeafe;
+      --green:        #166534;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 40px;
+    }
+
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    header h1 { font-size: 1.05rem; font-weight: 700; }
+    header svg { flex-shrink: 0; }
+
+    main { padding: 16px; }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      margin-bottom: 14px;
+    }
+
+    .label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+    }
+
+    .instructions {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 14px;
+    }
+
+    .instructions strong { color: var(--text); }
+
+    .paste-zone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      transition: border-color 0.2s;
+      background: #fafcff;
+    }
+
+    .paste-zone:focus-within { border-color: var(--primary); }
+
+    textarea {
+      width: 100%;
+      min-height: 72px;
+      border: none;
+      outline: none;
+      font-size: 0.78rem;
+      font-family: monospace;
+      color: var(--muted);
+      resize: none;
+      background: transparent;
+      line-height: 1.5;
+    }
+
+    textarea::placeholder { color: #b0bec5; }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 11px 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn:active { opacity: 0.8; transform: scale(0.98); }
+    .btn-primary  { background: var(--primary); color: white; }
+    .btn-secondary { background: var(--border); color: var(--muted); }
+
+    /* Result table */
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    thead th {
+      background: var(--primary);
+      color: white;
+      padding: 10px 12px;
+      text-align: left;
+      font-weight: 600;
+      white-space: nowrap;
+      font-size: 0.82rem;
+    }
+
+    thead th:nth-child(2),
+    thead th:nth-child(3) { text-align: center; }
+
+    tbody tr { border-bottom: 1px solid var(--border); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody td { padding: 8px 12px; vertical-align: middle; }
+
+    tbody td:nth-child(2),
+    tbody td:nth-child(3) { text-align: center; white-space: nowrap; }
+
+    .nota-final {
+      display: inline-block;
+      background: #dcfce7;
+      color: #166534;
+      padding: 2px 9px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .row-l0 { background: #f8fafc; }
+    .row-l0 > td:first-child { font-weight: 700; color: var(--primary-dark); }
+    .row-l1 { background: #edf2f7; }
+    .row-l1 > td:first-child { font-weight: 600; color: #334155; }
+    .row-leaf { background: #fef9c3; }
+    .row-leaf > td:first-child { color: #713f12; }
+
+    .row-promedio { background: var(--accent) !important; }
+    .row-promedio td { font-weight: 700; color: var(--primary-dark); }
+    .row-promedio .nota-final {
+      font-size: 1.05rem;
+      font-weight: 800;
+      padding: 4px 16px;
+    }
+
+    /* Static display spans */
+    .nota-val  { font-weight: 700; color: var(--green); }
+    .nota-dash { color: #94a3b8; }
+
+    .peso-badge {
+      display: inline-block;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 2px 9px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    /* Calculated (branch) values */
+    .nota-calc {
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    .nota-result {
+      font-size: 1.1rem;
+      font-weight: 800;
+    }
+
+    /* Editable inputs */
+    .cell-input {
+      width: 100%;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      padding: 3px 6px;
+      font-size: inherit;
+      font-family: inherit;
+      background: transparent;
+      outline: none;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s;
+      min-width: 60px;
+    }
+
+    .cell-input:hover  { border-color: var(--border); background: #f8fafc; }
+    .cell-input:focus  { border-color: var(--primary); background: white; box-shadow: 0 0 0 2px rgba(46,109,164,0.15); }
+
+    .nota-input { font-weight: 700; color: var(--green); }
+    .nota-input::placeholder { color: #cbd5e1; font-weight: 400; }
+
+    .peso-input {
+      color: #0369a1; font-weight: 600;
+      background: #f0f7ff;
+      border-color: #bdd6f0;
+      width: 72px;
+    }
+    .peso-input::placeholder { color: #cbd5e1; font-weight: 400; }
+
+    .hidden { display: none !important; }
+
+    /* QR + guide card */
+    .qr-row { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+    .qr-wrap canvas, .qr-wrap img { border-radius: 8px; display: block; }
+    .qr-info { flex: 1; }
+    .qr-hint { font-size: 0.8rem; color: var(--muted); line-height: 1.5; margin-bottom: 10px; }
+
+    .modal-title { font-size: 1.05rem; font-weight: 700; color: var(--text); margin-bottom: 18px; }
+    .guide-step { display: flex; gap: 12px; margin-bottom: 13px; align-items: flex-start; }
+    .guide-num {
+      flex-shrink: 0; width: 24px; height: 24px;
+      background: var(--primary); color: white;
+      border-radius: 50%; font-size: 0.78rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .guide-text { font-size: 0.87rem; color: var(--text); line-height: 1.55; }
+    .guide-text strong { color: var(--primary); }
+
+    /* Select nativo de nota */
+    .nota-select {
+      -webkit-appearance: none;
+      appearance: none;
+      border: 1px solid #bbf7d0;
+      border-radius: 5px;
+      padding: 3px 22px 3px 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--green);
+      background-color: #f0fdf4;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2364748b'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 6px center;
+      cursor: pointer;
+      outline: none;
+      width: 72px;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .nota-select:hover { border-color: #86efac; background-color: #dcfce7; }
+    .nota-select:focus { border-color: var(--primary); background-color: white; box-shadow: 0 0 0 2px rgba(46,109,164,0.15); }
+
+    .guide-section-title {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem; font-weight: 700; color: var(--text);
+      background: #eef4fb;
+      border-radius: 8px;
+      padding: 10px 16px;
+      margin-bottom: 0;
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+    }
+    .guide-toggle-btn {
+      position: absolute;
+      right: 12px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 0.85rem;
+      color: var(--muted);
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: background 0.15s;
+    }
+    .guide-toggle-btn:hover { background: rgba(0,0,0,0.07); }
+    #guideContent { margin-top: 20px; }
+
+    /* ── Modo oscuro ─────────────────────────────────────────────────── */
+    [data-theme="dark"] {
+      --primary:      #4a9fd4;
+      --primary-dark: #7ec1e8;
+      --bg:           #0f172a;
+      --card:         #1e293b;
+      --text:         #e2e8f0;
+      --muted:        #94a3b8;
+      --border:       #334155;
+      --accent:       #1a3a5c;
+      --green:        #4ade80;
+    }
+    [data-theme="dark"] body { color-scheme: dark; }
+    [data-theme="dark"] .paste-zone { background: #162032; }
+    [data-theme="dark"] .row-l0 { background: #1e293b; }
+    [data-theme="dark"] .row-l0 > td:first-child { color: var(--primary-dark); }
+    [data-theme="dark"] .row-l1 { background: #243447; }
+    [data-theme="dark"] .row-l1 > td:first-child { color: #94a3b8; }
+    [data-theme="dark"] .row-leaf { background: #1a2a3a; }
+    [data-theme="dark"] .row-leaf > td:first-child { color: #93c5fd; }
+    [data-theme="dark"] .nota-final { background: #14532d; color: #86efac; }
+    [data-theme="dark"] .peso-badge { background: #0c2a3e; color: #7dd3fc; }
+    [data-theme="dark"] .nota-dash { color: #475569; }
+    [data-theme="dark"] .cell-input:hover { background: #243447; }
+    [data-theme="dark"] .cell-input:focus { background: #1e293b; }
+    [data-theme="dark"] .peso-input { background: #0f2540; border-color: #2a5580; color: #7dd3fc; }
+    [data-theme="dark"] .nota-select { background-color: #0d2b1a; border-color: #166534; color: #4ade80; }
+    [data-theme="dark"] .nota-select:hover { background-color: #14532d; border-color: #16a34a; }
+    [data-theme="dark"] .nota-select:focus { background-color: #1e293b; }
+    [data-theme="dark"] .guide-section-title { background: #1a3a5c; color: var(--primary-dark); }
+    [data-theme="dark"] #qrcode-guide { background: white; padding: 12px; border-radius: 10px; }
+
+    /* Botón toggle tema */
+    .btn-theme {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.35);
+      color: white;
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+    .btn-theme:hover { background: rgba(255,255,255,0.25); }
+  </style>
+</head>
+<body>
+
+<header>
+  <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+    <rect x="1" y="1" width="20" height="20" rx="4" stroke="white" stroke-width="1.8"/>
+    <rect x="1" y="1" width="20" height="7" rx="4" fill="white" opacity="0.35"/>
+    <line x1="1" y1="8" x2="21" y2="8" stroke="white" stroke-width="1.5"/>
+    <line x1="1" y1="14" x2="21" y2="14" stroke="white" stroke-width="1.5"/>
+    <line x1="8" y1="8" x2="8" y2="21" stroke="white" stroke-width="1.5"/>
+  </svg>
+  <h1 style="flex:1;">NotaFinal USIL</h1>
+  <button class="btn-theme" id="btnTheme" onclick="toggleTheme()" title="Cambiar tema"></button>
+</header>
+
+<main>
+
+  <div class="card">
+    <div class="label">Pegar datos</div>
+    <p class="instructions">
+      En el sistema de notas, selecciona desde la fila <strong>Evaluación Permanente</strong>
+      hasta la última celda de la fila <strong>Promedio</strong> y copia (Ctrl+C).
+      Luego pega aquí:
+    </p>
+    <div class="paste-zone">
+      <textarea id="pasteArea" placeholder="Pega aquí con Ctrl+V..."></textarea>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="processManual()">Generar tabla</button>
+      <button class="btn btn-secondary" onclick="clearAll()">Limpiar</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <div class="label">Notas del curso</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Tipo de nota</th>
+            <th>Nota</th>
+            <th id="thPeso">Peso</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <div style="text-align:center; margin-top:18px;">
+      <span id="badgePromedioFinal" style="
+        display:inline-flex; align-items:center; gap:10px;
+        background:#1e4f7a; color:white;
+        padding:10px 28px; border-radius:30px;
+        font-size:1rem; font-weight:700;
+        box-shadow:0 2px 8px rgba(30,79,122,0.25);
+      ">
+        Promedio Final: <span id="badgePromedioFinalVal" style="font-size:1.3rem;">—</span>
+      </span>
+    </div>
+  </div>
+
+
+
+<section class="card" id="guideSection" style="margin-top:56px;">
+  <div class="guide-section-title" onclick="toggleGuide()">
+    Guía de usuario
+    <button class="guide-toggle-btn" id="guideToggleBtn" tabindex="-1">▼</button>
+  </div>
+
+  <div id="guideContent">
+  <div class="modal-title" style="font-size:0.95rem; margin-bottom:14px; margin-top:20px;">Cómo calcular tu nota final en USIL</div>
+
+  <div class="guide-step">
+    <div class="guide-num">1</div>
+    <div class="guide-text">Ingresa al sistema de notas de tu universidad y ubica la tabla de notas del curso.</div>
+  </div>
+  <div class="guide-step">
+    <div class="guide-num">2</div>
+    <div class="guide-text">Selecciona desde la fila <strong>Evaluación Permanente</strong> hasta el final de la tabla, tal como se muestra en la imagen:</div>
+  </div>
+
+  <div style="margin: 10px 0 16px;">
+    <img src="usil-example.png" alt="Ejemplo tabla de notas USIL"
+      style="width:100%; max-width:800px; border-radius:8px; border:1px solid var(--border); display:block; margin:0 auto;">
+    <p style="font-size:0.75rem; color:var(--muted); text-align:center; margin-top:6px;">Selecciona toda la tabla como se muestra arriba</p>
+  </div>
+
+  <div class="guide-step">
+    <div class="guide-num">3</div>
+    <div class="guide-text">
+      Copia la selección:<br>
+      <span style="display:inline-block; margin-top:4px;">💻 <strong>PC/Mac:</strong> Ctrl+C o Cmd+C</span><br>
+      <span style="display:inline-block; margin-top:2px;">📱 <strong>Celular:</strong> mantén presionado el texto seleccionado y toca <strong>Copiar</strong></span>
+    </div>
+  </div>
+  <div class="guide-step">
+    <div class="guide-num">4</div>
+    <div class="guide-text">
+      Pega en esta app y genera la tabla:<br>
+      <span style="display:inline-block; margin-top:4px;">💻 <strong>PC/Mac:</strong> Ctrl+V o Cmd+V — la tabla se genera automáticamente</span><br>
+      <span style="display:inline-block; margin-top:2px;">📱 <strong>Celular:</strong> toca el área de texto, mantén presionado y elige <strong>Pegar</strong>, luego toca el botón <strong>Generar tabla</strong></span>
+    </div>
+  </div>
+  <div class="guide-step">
+    <div class="guide-num">5</div>
+    <div class="guide-text">Selecciona la <strong>nota</strong> de cada evaluación usando el selector verde (0–20). Las notas ya registradas se cargan automáticamente.</div>
+  </div>
+  <div class="guide-step">
+    <div class="guide-num">6</div>
+    <div class="guide-text">Si los <strong>pesos (%)</strong> necesitan ajuste, edítalos directamente en la tabla. Te recomendamos cotejar los pesos con el <strong>sílabo del curso</strong>, ya que en algunos casos el sistema muestra valores redondeados (ej. <em>33%</em>) cuando el valor real es diferente (ej. <em>33.33%</em>), lo que puede afectar el cálculo del promedio.</div>
+  </div>
+  <div class="guide-step">
+    <div class="guide-num">7</div>
+    <div class="guide-text">El <strong>Promedio Final</strong> se actualiza en tiempo real con cada cambio que realices.</div>
+  </div>
+
+  <div style="border-top:1px solid var(--border); margin:18px 0 14px;"></div>
+  <div class="modal-title" style="font-size:0.95rem; margin-bottom:12px;">Instalar como App</div>
+
+  <div style="font-size:0.8rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">Android (Chrome)</div>
+  <div class="guide-step">
+    <div class="guide-num">1</div>
+    <div class="guide-text">Abre esta página en <strong>Chrome</strong>.</div>
+  </div>
+  <div class="guide-step">
+    <div class="guide-num">2</div>
+    <div class="guide-text">Toca el menú de tres puntos <strong>⋮</strong> en la esquina superior derecha.</div>
+  </div>
+  <div class="guide-step">
+    <div class="guide-num">3</div>
+    <div class="guide-text">Selecciona <strong>"Agregar a pantalla de inicio"</strong> o <strong>"Instalar app"</strong> y confirma.</div>
+  </div>
+
+  <div style="font-size:0.8rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; margin:14px 0 8px;">iPhone / iPad (Safari)</div>
+  <div class="guide-step">
+    <div class="guide-num">1</div>
+    <div class="guide-text">Abre esta página en <strong>Safari</strong>.</div>
+  </div>
+  <div class="guide-step">
+    <div class="guide-num">2</div>
+    <div class="guide-text">Toca el botón de compartir <strong>⎙</strong> (cuadro con flecha hacia arriba) en la barra inferior.</div>
+  </div>
+  <div class="guide-step">
+    <div class="guide-num">3</div>
+    <div class="guide-text">Desplázate y selecciona <strong>"Agregar a pantalla de inicio"</strong>, luego toca <strong>"Agregar"</strong>.</div>
+  </div>
+
+  <div style="border-top:1px solid var(--border); margin:22px 0 18px;"></div>
+  <div style="text-align:center;">
+    <div id="qrcode-guide" style="display:inline-block;"></div>
+    <p class="qr-hint" style="margin-top:8px;">Escanea para abrir esta app en otro dispositivo.</p>
+    <p id="visitor-count" class="qr-hint" style="margin-top:14px; font-size:0.75rem; opacity:0; transition:opacity .6s;"></p>
+  </div>
+  </div><!-- #guideContent -->
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+  /* ── Tema oscuro ────────────────────────────────────────────────── */
+  /* ── Guía colapsable ────────────────────────────────────────────── */
+  function toggleGuide() {
+    var content = document.getElementById('guideContent');
+    var btn     = document.getElementById('guideToggleBtn');
+    var open    = !content.classList.contains('hidden');
+    content.classList.toggle('hidden', open);
+    btn.textContent = open ? '▼' : '▲';
+    localStorage.setItem('guideOpen', open ? '0' : '1');
+  }
+  (function initGuide() {
+    var saved = localStorage.getItem('guideOpen');
+    var open  = saved === null ? true : saved === '1';
+    var content = document.getElementById('guideContent');
+    var btn     = document.getElementById('guideToggleBtn');
+    content.classList.toggle('hidden', !open);
+    btn.textContent = open ? '▲' : '▼';
+  })();
+
+  function updateThemeBtn() {
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    document.getElementById('btnTheme').innerHTML = dark ? '☀️ Claro' : '🌙 Oscuro';
+  }
+  function toggleTheme() {
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+    localStorage.setItem('theme', dark ? 'light' : 'dark');
+    updateThemeBtn();
+  }
+  updateThemeBtn();
+
+  var lastHtml    = '';
+  var storedRows  = [];
+  var promedioCellEl  = null;
+  var badgePromedioFinalVal = null;
+
+  var pasteArea  = document.getElementById('pasteArea');
+  var resultCard = document.getElementById('resultCard');
+  var tableBody  = document.getElementById('tableBody');
+
+  /* ── Paste ─────────────────────────────────────────────────────── */
+  pasteArea.addEventListener('paste', function(e) {
+    lastHtml = e.clipboardData.getData('text/html') || '';
+    setTimeout(function() { buildTable(lastHtml, pasteArea.value); }, 60);
+  });
+
+  function processManual() {
+    var text = pasteArea.value.trim();
+    if (!text) return;
+    buildTable(lastHtml, text);
+  }
+
+  function clearAll() {
+    pasteArea.value = '';
+    lastHtml = '';
+    storedRows = [];
+    promedioCellEl      = null;
+    badgePromedioFinalVal = null;
+    tableBody.innerHTML = '';
+    resultCard.classList.add('hidden');
+  }
+
+  /* ── Row classification ─────────────────────────────────────────── */
+  function normStr(s) {
+    return s.trim().toLowerCase()
+      .normalize('NFD').replace(/[̀-ͯ]/g, '');
+  }
+
+  /*
+   * Si el estudiante copia desde la 2ª o 3ª letra de "Evaluación Permanente"
+   * (ej. "valuación Permanente"), lo detectamos como sufijo y devolvemos el
+   * nombre completo para que la fila se trate correctamente.
+   */
+  function fixTipo(tipo) {
+    var t = normStr(tipo);
+    var full = 'evaluacion permanente';
+    if (t !== full && t.length >= 4 && full.endsWith(t)) {
+      return 'Evaluación Permanente';
+    }
+    return tipo;
+  }
+
+  function isExcluded(tipo) {
+    return tipo.trim().toLowerCase().startsWith('reclamo');
+  }
+
+  /* ── Validación del contenido pegado ───────────────────────────── */
+  function validateRows(rows) {
+    if (!rows.length)
+      return 'No se detectó ninguna fila de notas.<br>Asegúrate de copiar la tabla completa desde el sistema universitario.';
+
+    var hasPromedio = rows.some(function(r) { return normStr(r.tipo) === 'promedio'; });
+    if (!hasPromedio)
+      return 'No se detectó la fila <strong>Promedio</strong> al final.<br>Selecciona desde <strong>Evaluación Permanente</strong> hasta la fila <strong>Promedio</strong> inclusive.';
+
+    var dataRows = rows.filter(function(r) { return normStr(r.tipo) !== 'promedio'; });
+    var hasPeso  = dataRows.some(function(r) {
+      var v = parseFloat(r.peso.replace(/[^\d.]/g, ''));
+      return !isNaN(v) && v > 0;
+    });
+    if (!hasPeso)
+      return 'No se detectaron porcentajes de peso en las filas.<br>Copia la tabla completa desde el sistema de notas.';
+
+    return null;
+  }
+
+  /* ── Build table ────────────────────────────────────────────────── */
+  function buildTable(html, text) {
+    var rows = parseData(html, text);
+
+    var err = validateRows(rows);
+    if (err) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Contenido no reconocido',
+        html: err,
+        confirmButtonColor: '#2e6da4',
+        confirmButtonText: 'Entendido'
+      });
+      return;
+    }
+
+    storedRows     = [];
+    promedioCellEl = null;
+    tableBody.innerHTML = '';
+
+    /*
+     * Separar la fila "Promedio" (salida final) del resto.
+     * Construir el árbol con las demás filas y marcar cuáles son hojas
+     * (sin hijos → editables) vs ramas (con hijos → calculadas).
+     * Así la editabilidad depende de la posición en la cascada,
+     * no de nombres hardcodeados.
+     */
+    var dataRows = [], promedioRow = null;
+    rows.forEach(function(r) {
+      if (normStr(r.tipo) === 'promedio') promedioRow = r;
+      else dataRows.push(r);
+    });
+
+    var treeForMarking = buildTree(dataRows);
+    markLeaves(treeForMarking);
+
+    var allRows = promedioRow ? dataRows.concat([promedioRow]) : dataRows;
+    var hasPesoPercent = rows.some(function(r) { return r.peso.indexOf('%') !== -1; });
+    document.getElementById('thPeso').textContent = hasPesoPercent ? 'Peso (%)' : 'Peso';
+
+    allRows.forEach(function(row) {
+      if (!row.tipo) return;
+
+      var isPromedio = (row === promedioRow);
+      /* Hoja del árbol = editable; rama o fila Promedio = calculada */
+      var editable   = !isPromedio && row.isLeaf === true;
+
+      var rd = {
+        tipo:        row.tipo,
+        peso:        row.peso,
+        level:       row.level,
+        editable:    editable,
+        isPromedio:  isPromedio,
+        notaInput:   null,
+        pesoInput:   null,
+        notaDisplay: null,
+        notaFinalEl: null
+      };
+
+      var tr = document.createElement('tr');
+      if (isPromedio)           tr.className = 'row-promedio';
+      else if (row.level === 0) tr.className = 'row-l0';
+      else if (row.level === 1) tr.className = 'row-l1';
+      else                      tr.className = 'row-leaf';
+
+      /* Col 1 — Tipo de nota */
+      var tdTipo = document.createElement('td');
+      tdTipo.style.paddingLeft = (12 + row.level * 14) + 'px';
+      tdTipo.textContent = row.tipo;
+
+      /* Col 2 — Nota */
+      var tdNota = document.createElement('td');
+      if (isPromedio) {
+        var sp = document.createElement('span');
+        sp.className = 'nota-calc nota-result';
+        sp.textContent = '—';
+        tdNota.appendChild(sp);
+        promedioCellEl = sp;
+      } else if (rd.editable) {
+        var sel = document.createElement('select');
+        sel.className = 'nota-select';
+        for (var i = 0; i <= 20; i++) {
+          var opt = document.createElement('option');
+          opt.value = i; opt.textContent = i;
+          sel.appendChild(opt);
+        }
+        var nv = row.nota.replace(/\s/g, '');
+        if (nv && nv !== '-' && nv !== '--') {
+          var notaInt = Math.round(parseFloat(nv));
+          if (!isNaN(notaInt) && notaInt >= 0 && notaInt <= 20) sel.value = notaInt;
+        }
+        sel.addEventListener('change', recalculate);
+        tdNota.appendChild(sel);
+        rd.notaInput = sel;
+      } else {
+        var sp = document.createElement('span');
+        sp.className = 'nota-calc';
+        sp.textContent = '—';
+        tdNota.appendChild(sp);
+        rd.notaDisplay = sp;
+      }
+
+      /* Col 3 — Peso */
+      var tdPeso = document.createElement('td');
+      if (isPromedio) {
+        var dash = document.createElement('span');
+        dash.className = 'nota-dash'; dash.textContent = '—';
+        tdPeso.appendChild(dash);
+      } else {
+        var inp2 = document.createElement('input');
+        inp2.type = 'text'; inp2.inputMode = 'decimal';
+        inp2.className = 'cell-input peso-input';
+        inp2.placeholder = '—';
+        var pv = row.peso.replace(/%/g, '').trim();
+        if (pv && pv !== '-' && pv !== '--') inp2.value = pv;
+        inp2.addEventListener('input', recalculate);
+        tdPeso.appendChild(inp2);
+        rd.pesoInput = inp2;
+      }
+
+      tr.appendChild(tdTipo);
+      tr.appendChild(tdNota);
+      tr.appendChild(tdPeso);
+      tableBody.appendChild(tr);
+      storedRows.push(rd);
+    });
+
+    resultCard.classList.remove('hidden');
+    recalculate();
+  }
+
+  /* Actualiza el span de Nota Final con Math.ceil; '—' si sin valor */
+  function setFinalEl(el, numVal) {
+    if (!el) return;
+    if (isNaN(numVal) || numVal === null || numVal === undefined) {
+      el.textContent = '—'; el.className = 'nota-dash';
+    } else {
+      el.textContent = Math.floor(Math.round(numVal * 100) / 100 + 0.55); el.className = 'nota-final';
+    }
+  }
+
+  /* ── Recalculate ────────────────────────────────────────────────── */
+  function recalculate() {
+    var treeRows = storedRows.filter(function(r) { return !r.isPromedio; });
+    var root = buildTree(treeRows);
+    var total = calcTree(root);
+
+    if (promedioCellEl) {
+      promedioCellEl.textContent = isFinite(total) ? total.toFixed(2) : '—';
+    }
+
+    var el = document.getElementById('badgePromedioFinalVal');
+    if (el) {
+      el.textContent = isFinite(total) ? Math.floor(Math.round(total * 100) / 100 + 0.55) : '—';
+    }
+  }
+
+  /* Marca row.isLeaf = true en hojas, false en ramas */
+  function markLeaves(root) {
+    function mark(node) {
+      if (!node.isRoot) node.rowData.isLeaf = (node.children.length === 0);
+      node.children.forEach(mark);
+    }
+    mark(root);
+  }
+
+  /* buildTree: árbol jerárquico por nivel. Nodo nivel N → hijo del más
+     reciente con nivel < N. Sirve tanto para marcar hojas como para calcular. */
+  function buildTree(rows) {
+    var root = { isRoot: true, children: [], level: -1 };
+    var stack = [root];
+
+    rows.forEach(function(row) {
+      var node = { rowData: row, children: [], level: row.level };
+      while (stack.length > 1 && stack[stack.length - 1].level >= row.level) {
+        stack.pop();
+      }
+      stack[stack.length - 1].children.push(node);
+      stack.push(node);
+    });
+
+    return root;
+  }
+
+  function calcTree(node) {
+    if (node.isRoot) {
+      var sum = 0;
+      node.children.forEach(function(c) {
+        sum += calcTree(c) * getNodePeso(c) / 100;
+      });
+      return sum;
+    }
+
+    if (node.children.length === 0) {
+      return getNodeNota(node);
+    }
+
+    /* Branch: calcula valor y actualiza Nota y Nota Final */
+    var sum = 0;
+    node.children.forEach(function(c) {
+      sum += calcTree(c) * getNodePeso(c) / 100;
+    });
+    /* La Evaluación Permanente se redondea a entero (desde .45 sube) y ese
+       entero es el que se usa para calcular el promedio */
+    var esPermanente = normStr(node.rowData.tipo) === 'evaluacion permanente';
+    if (esPermanente) sum = Math.floor(Math.round(sum * 100) / 100 + 0.55);
+
+    if (node.rowData.notaDisplay) node.rowData.notaDisplay.textContent = esPermanente ? sum : sum.toFixed(2);
+    setFinalEl(node.rowData.notaFinalEl, sum);
+    return sum;
+  }
+
+  function getNodeNota(node) {
+    var rd = node.rowData;
+    if (rd.notaInput) {
+      var v = parseFloat(rd.notaInput.value);
+      return isNaN(v) ? 0 : v;
+    }
+    return 0;
+  }
+
+  function getNodePeso(node) {
+    var rd = node.rowData;
+    if (rd.pesoInput) {
+      var v = parseFloat(rd.pesoInput.value);
+      return isNaN(v) ? 0 : v;
+    }
+    return parsePesoStr(rd.peso);
+  }
+
+  function parsePesoStr(str) {
+    if (!str) return 0;
+    var v = parseFloat(str.replace(/[^\d.]/g, ''));
+    return isNaN(v) ? 0 : v;
+  }
+
+  /* ── Parse: HTML primero, fallback a texto si HTML no tiene niveles ── */
+  function parseData(html, text) {
+    var rows = [];
+    if (html && html.indexOf('<tr') !== -1) rows = parseHtml(html);
+
+    var htmlHasLevels = rows.some(function(r) { return r.level > 0; });
+    if (!htmlHasLevels) {
+      /* HTML no tiene niveles detectables: intentar texto (puede tener
+         espacios iniciales que indican jerarquía) */
+      var textRows = parseText(text);
+      var textHasLevels = textRows.some(function(r) { return r.level > 0; });
+      if (textHasLevels) rows = textRows;
+      else if (!rows.length) rows = textRows;
+    }
+
+    /* Normalizar niveles a 0, 1, 2... sin importar si el texto usa
+       tabs, 2 espacios o 4 espacios por nivel */
+    var uniqueLevels = rows.map(function(r) { return r.level; })
+      .filter(function(v, i, a) { return a.indexOf(v) === i; })
+      .sort(function(a, b) { return a - b; });
+    if (uniqueLevels.length > 1) {
+      rows.forEach(function(r) { r.level = uniqueLevels.indexOf(r.level); });
+    }
+
+    return rows;
+  }
+
+  function parseHtml(html) {
+    var parser = new DOMParser();
+    var doc = parser.parseFromString(html, 'text/html');
+    var trs = doc.querySelectorAll('tr');
+    var rows = [];
+    trs.forEach(function(tr) {
+      var cells = tr.querySelectorAll('td, th');
+      if (cells.length < 1) return;
+      var first = cells[0];
+      var tipo  = fixTipo(first.textContent.trim());
+      if (!tipo || isExcluded(tipo)) return;
+      if (cells.length < 2 && normStr(tipo) !== 'promedio') return;
+      rows.push({
+        tipo:  tipo,
+        nota:  cells[1] ? cells[1].textContent.trim() : '',
+        peso:  cells[2] ? cells[2].textContent.trim() : '',
+        level: detectLevelFromTd(first)
+      });
+    });
+
+    /* Si todos los niveles son 0, intentar leer estilos calculados inyectando
+       el HTML en el DOM vivo — el browser aplica el <style> del clipboard y
+       getComputedStyle devuelve el padding-left real. */
+    var hasLevels = rows.some(function(r) { return r.level > 0; });
+    if (!hasLevels && rows.length > 0) tryComputedLevels(html, rows);
+
+    return rows;
+  }
+
+  function tryComputedLevels(html, rows) {
+    try {
+      var safe = html.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
+      var wrap = document.createElement('div');
+      wrap.style.cssText = 'position:fixed;top:-99999px;left:-99999px;width:1200px;visibility:hidden;pointer-events:none;';
+      wrap.innerHTML = safe;
+      document.body.appendChild(wrap);
+
+      var trs = wrap.querySelectorAll('tr');
+      var paddings = [];
+      trs.forEach(function(tr) {
+        var cells = tr.querySelectorAll('td, th');
+        if (cells.length < 1) return;
+        var first = cells[0];
+        var tipo = fixTipo(first.textContent.trim());
+        if (!tipo || isExcluded(tipo)) return;
+        if (cells.length < 2 && normStr(tipo) !== 'promedio') return;
+        paddings.push(parseFloat(window.getComputedStyle(first).paddingLeft) || 0);
+      });
+
+      document.body.removeChild(wrap);
+
+      if (paddings.length !== rows.length) return;
+      var hasVariation = paddings.some(function(p) { return p !== paddings[0]; });
+      if (!hasVariation) return;
+
+      /* Convertir padding absoluto a nivel relativo (0, 1, 2…) */
+      var unique = paddings.slice().filter(function(v, i, a) { return a.indexOf(v) === i; })
+                            .sort(function(a, b) { return a - b; });
+      rows.forEach(function(row, i) { row.level = unique.indexOf(paddings[i]); });
+    } catch (e) { /* falla silenciosamente */ }
+  }
+
+  function detectLevelFromTd(td) {
+    /* 1. CSS en el propio td o su primer hijo/nieto */
+    var lv = checkElLevel(td);
+    if (lv > 0) return lv;
+    var child = td.firstElementChild;
+    if (child) {
+      lv = checkElLevel(child);
+      if (lv > 0) return lv;
+      var grandchild = child.firstElementChild;
+      if (grandchild) { lv = checkElLevel(grandchild); if (lv > 0) return lv; }
+    }
+    /* 2. Espacios/&nbsp; en el contenido de texto (algunos sistemas los usan) */
+    var raw = td.textContent;
+    var m = raw.match(/^([  \t]+)/);
+    if (m) return Math.max(0, Math.floor(m[1].replace(/ /g, ' ').length / 2));
+    return 0;
+  }
+
+  function checkElLevel(el) {
+    var style = el.getAttribute('style') || '';
+    /* padding-left o margin-left inline */
+    var m = style.match(/(?:padding|margin)-left:\s*([\d.]+)(px|rem|em)/i);
+    if (m) {
+      var px = m[2].toLowerCase() === 'px' ? parseFloat(m[1]) : parseFloat(m[1]) * 16;
+      return Math.max(0, Math.round((px - 8) / 16));
+    }
+    /* Clases Bootstrap/Tailwind: pl-N, ps-N, indent-N, level-N */
+    var cls = el.getAttribute('class') || '';
+    var mc = cls.match(/\b(?:pl|ps|indent|level)-(\d+)\b/);
+    if (mc) return Math.max(0, parseInt(mc[1]) - 1);
+    /* data-level / data-depth */
+    var dl = el.getAttribute('data-level') || el.getAttribute('data-depth');
+    if (dl) return Math.max(0, parseInt(dl));
+    return 0;
+  }
+
+  function parseText(text) {
+    var rows = [];
+    text.split('\n').forEach(function(line) {
+      if (!line.trim()) return;
+      var tabMatch = line.match(/^(\t+)/);
+      var level = tabMatch
+        ? tabMatch[1].length
+        : Math.floor((line.match(/^( *)/) || ['', ''])[1].length / 2);
+      var trimmed = line.trim();
+      /* Si hay tabs usar tab-split; si no, partir en 2+ espacios consecutivos */
+      var cols = trimmed.indexOf('\t') !== -1
+        ? trimmed.split('\t')
+        : trimmed.split(/  +/);
+      var tipo = fixTipo((cols[0] || '').trim());
+      if (!tipo || isExcluded(tipo)) return;
+      rows.push({
+        tipo:  tipo,
+        nota:  (cols[1] || '').trim(),
+        peso:  (cols[2] || '').trim(),
+        level: level
+      });
+    });
+    return rows;
+  }
+
+  /* ── QR Code ────────────────────────────────────────────────────── */
+  new QRCode(document.getElementById('qrcode-guide'), {
+    text: 'https://molinasoft.com/apps/nfusil/',
+    width: 120, height: 120,
+    colorDark: '#2e6da4', colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+
+
+  /* ── Service Worker ─────────────────────────────────────────────── */
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function() {});
+  }
+
+  /* ── Contador de visitantes ─────────────────────────────────────── */
+  (function() {
+    var isNew = !localStorage.getItem('prom_uid');
+    if (isNew) localStorage.setItem('prom_uid', '1');
+    fetch('counter.php?new=' + (isNew ? '1' : '0'))
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        var el = document.getElementById('visitor-count');
+        if (el && d.count > 1) {
+          el.textContent = '👥 ' + d.count.toLocaleString() + ' estudiantes han usado esta app';
+          el.style.opacity = '1';
+        }
+      }).catch(function() {});
+  })();
+</script>
+
+</body>
+</html>
